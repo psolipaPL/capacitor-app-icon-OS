@@ -1,4 +1,4 @@
-# Capacitor Alternate Icons - OutSystems
+# Capacitor App Icon - OutSystems
 
 Capacitor plugin that allows changing an OutSystems Capacitor Mobile App's icon programmatically
 
