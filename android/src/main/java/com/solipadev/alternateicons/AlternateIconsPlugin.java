@@ -46,8 +46,10 @@ public class AlternateIconsPlugin extends Plugin {
         PackageManager pm = context.getPackageManager();
 
         try {
-            List<String> aliases = toList(aliasesArray);
-            String currentAlias = findCurrentAlias(context, pm, aliases);
+            List<String> altAliases = toList(aliasesArray);
+            List<String> allAliases = buildAllAliases(defaultAlias, cloneDefaultAlias, altAliases);
+
+            String currentAlias = findCurrentAlias(context, pm, allAliases);
             if (currentAlias == null) {
                 currentAlias = defaultAlias;
             }
@@ -58,11 +60,15 @@ public class AlternateIconsPlugin extends Plugin {
             }
 
             if (currentAlias.equals(defaultAlias)) {
-                setAliasState(context, pm, targetAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
-                setAliasState(context, pm, currentAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+                setAliasState(context, pm, targetAlias,
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+                setAliasState(context, pm, defaultAlias,
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
             } else {
-                setAliasState(context, pm, currentAlias, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
-                setAliasState(context, pm, targetAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+                setAliasState(context, pm, currentAlias,
+                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+                setAliasState(context, pm, targetAlias,
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
             }
 
             call.resolve();
@@ -94,16 +100,29 @@ public class AlternateIconsPlugin extends Plugin {
         PackageManager pm = context.getPackageManager();
 
         try {
-            List<String> aliases = toList(aliasesArray);
-            String currentAlias = findCurrentAlias(context, pm, aliases);
+            List<String> altAliases = toList(aliasesArray);
+            List<String> allAliases = buildAllAliases(defaultAlias, cloneDefaultAlias, altAliases);
+
+            String currentAlias = findCurrentAlias(context, pm, allAliases);
             if (currentAlias == null) {
                 currentAlias = defaultAlias;
             }
 
-            if (!currentAlias.equals(cloneDefaultAlias)) {
-                setAliasState(context, pm, currentAlias, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+            if (currentAlias.equals(cloneDefaultAlias)) {
+                call.resolve();
+                return;
             }
-            setAliasState(context, pm, cloneDefaultAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+
+            if (currentAlias.equals(defaultAlias)) {
+                setAliasState(context, pm, defaultAlias,
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+            } else {
+                setAliasState(context, pm, currentAlias,
+                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+            }
+
+            setAliasState(context, pm, cloneDefaultAlias,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
 
             call.resolve();
         } catch (Exception e) {
@@ -117,6 +136,20 @@ public class AlternateIconsPlugin extends Plugin {
             list.add(array.getString(i));
         }
         return list;
+    }
+
+    private List<String> buildAllAliases(String defaultAlias, String cloneDefaultAlias, List<String> altAliases) {
+        List<String> all = new ArrayList<>();
+        if (defaultAlias != null && !defaultAlias.isEmpty()) {
+            all.add(defaultAlias);
+        }
+        if (cloneDefaultAlias != null &&
+                !cloneDefaultAlias.isEmpty() &&
+                !cloneDefaultAlias.equals(defaultAlias)) {
+            all.add(cloneDefaultAlias);
+        }
+        all.addAll(altAliases);
+        return all;
     }
 
     private String findCurrentAlias(Context context, PackageManager pm, List<String> aliases) {
@@ -137,9 +170,9 @@ public class AlternateIconsPlugin extends Plugin {
         String fullName = toFullName(pkg, alias);
         ComponentName cn = new ComponentName(pkg, fullName);
         pm.setComponentEnabledSetting(
-            cn,
-            state,
-            PackageManager.DONT_KILL_APP
+                cn,
+                state,
+                PackageManager.DONT_KILL_APP
         );
     }
 
